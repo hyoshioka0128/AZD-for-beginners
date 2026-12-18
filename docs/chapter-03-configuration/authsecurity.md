@@ -70,29 +70,29 @@ const client = new BlobServiceClient(
 
 ```mermaid
 sequenceDiagram
-    participant App as Your Application<br/>(Container App)
+    participant App as Application<br/>(Container App)
     participant MI as Managed Identity<br/>(Microsoft Entra ID)
     participant KV as Key Vault
     participant Storage as Azure Storage
     participant DB as Azure SQL
-    
-    App->>MI: Request access token<br/>(automatic)
-    MI->>MI: Verify identity<br/>(no password needed)
-    MI-->>App: Return token for requested audience<br/>(lifetime varies)
-    
-    App->>KV: Get secret<br/>(using token)
-    KV->>KV: Check RBAC permissions
+
+    App->>MI: Request access token for target audience<br/>(automatic)
+    MI->>MI: Verify workload identity<br/>(no secrets required)
+    MI-->>App: Return access token<br/>(short-lived; varies by config)
+
+    App->>KV: Get secret<br/>(bearer token)
+    KV->>KV: Evaluate RBAC permissions
     KV-->>App: Return secret value
-    
-    App->>Storage: Upload blob<br/>(using token)
-    Storage->>Storage: Check RBAC permissions
-    Storage-->>App: Success
-    
-    App->>DB: Query data<br/>(using token)
-    DB->>DB: Check SQL permissions
-    DB-->>App: Return results
-    
-    Note over App,DB: Request a separate token for each service audience;<br/>SDK credentials handle caching and renewal
+
+    App->>Storage: Upload blob<br/>(bearer token)
+    Storage->>Storage: Evaluate RBAC permissions
+    Storage-->>App: Upload succeeded
+
+    App->>DB: Query data<br/>(bearer token)
+    DB->>DB: Evaluate SQL permissions
+    DB-->>App: Return query results
+
+    Note over App,DB: Acquire a separate token per service audience.<br/>Azure SDK credentials handle caching and automatic refresh.
 ```
 
 ### Types of Managed Identities
